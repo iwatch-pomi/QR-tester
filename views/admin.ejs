@@ -37,6 +37,11 @@
           </div>
           <div class="qr-info">
             <h3><%= qr.name %></h3>
+            <form method="post" action="/admin/<%= qr.id %>/rename" class="inline-form rename-form">
+              <input type="text" name="name" value="<%= qr.name %>" maxlength="100" aria-label="名前">
+              <button class="btn btn-small" type="submit">名前を変更</button>
+            </form>
+            <p class="muted small">※ 名前を変えてもQRコード・リンクはそのままです。</p>
             <p class="count-inline">スキャン回数: <strong><%= qr.scan_count %></strong></p>
             <p class="muted small">スキャンURL: <a href="<%= scanUrl %>" target="_blank" rel="noopener"><%= scanUrl %></a></p>
             <div class="actions">

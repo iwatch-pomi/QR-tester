@@ -109,6 +109,15 @@ app.post('/admin/:id/reset', auth.requireAuth, async (req, res) => {
   res.redirect('/admin');
 });
 
+// 名前（ラベル）変更（管理画面のみ）。QRコード自体・リンクは変わらない
+app.post('/admin/:id/rename', auth.requireAuth, async (req, res) => {
+  const name = (req.body.name || '').trim();
+  if (name) {
+    await store.renameQr(req.params.id, name);
+  }
+  res.redirect('/admin');
+});
+
 // QRコード削除（管理画面のみ）
 app.post('/admin/:id/delete', auth.requireAuth, async (req, res) => {
   await store.deleteQr(req.params.id);

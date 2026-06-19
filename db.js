@@ -13,6 +13,7 @@ const crypto = require('crypto');
 //   listQrs()      -> qr[]            （作成日時の新しい順）
 //   incrementScan(id) -> qr | null    （対象が無ければ null）
 //   resetCount(id) -> boolean
+//   renameQr(id, name) -> boolean      （QR自体は変えず名前だけ変更）
 //   deleteQr(id)   -> boolean
 //   getContent(id)        -> entry | null  （スキャン時に表示する現在内容）
 //   setContent(id, entry) -> void
@@ -93,6 +94,13 @@ if (UPSTASH_URL && UPSTASH_TOKEN) {
       return true;
     },
 
+    async renameQr(id, name) {
+      const exists = await redis.exists(key(id));
+      if (!exists) return false;
+      await redis.hset(key(id), { name });
+      return true;
+    },
+
     async deleteQr(id) {
       const removed = await redis.del(key(id));
       await redis.zrem(INDEX, id);
@@ -145,6 +153,12 @@ if (UPSTASH_URL && UPSTASH_TOKEN) {
       const raw = mem.get(id);
       if (!raw) return false;
       raw.scan_count = 0;
+      return true;
+    },
+    async renameQr(id, name) {
+      const raw = mem.get(id);
+      if (!raw) return false;
+      raw.name = name;
       return true;
     },
     async deleteQr(id) {
