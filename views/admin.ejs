@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>管理画面</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <main class="wide">
+    <header class="topbar">
+      <h1>管理画面</h1>
+      <form method="post" action="/admin/logout">
+        <button class="btn btn-ghost" type="submit">ログアウト</button>
+      </form>
+    </header>
+
+    <section class="card">
+      <h2>新しいQRコードを作成</h2>
+      <form method="post" action="/admin/create" class="inline-form">
+        <input type="text" name="name" placeholder="ラベル（例: 店頭ポスター）" maxlength="100">
+        <button class="btn" type="submit">作成</button>
+      </form>
+    </section>
+
+    <section>
+      <h2>QRコード一覧</h2>
+      <% if (qrs.length === 0) { %>
+        <p class="muted">まだQRコードがありません。上のフォームから作成してください。</p>
+      <% } %>
+
+      <% qrs.forEach(function(qr) { %>
+        <% var scanUrl = buildScanUrl(qr.id); %>
+        <article class="card qr-row">
+          <div class="qr-img">
+            <img src="/admin/<%= qr.id %>/qr.png" alt="QRコード" width="160" height="160">
+          </div>
+          <div class="qr-info">
+            <h3><%= qr.name %></h3>
+            <p class="count-inline">スキャン回数: <strong><%= qr.scan_count %></strong></p>
+            <p class="muted small">スキャンURL: <a href="<%= scanUrl %>" target="_blank" rel="noopener"><%= scanUrl %></a></p>
+            <div class="actions">
+              <a class="btn btn-small" href="/admin/<%= qr.id %>/qr.png?download=1">QR画像をダウンロード</a>
+              <form method="post" action="/admin/<%= qr.id %>/reset" onsubmit="return confirm('このQRコードの回数を0にリセットします。よろしいですか？');">
+                <button class="btn btn-small btn-warn" type="submit">回数をリセット</button>
+              </form>
+              <form method="post" action="/admin/<%= qr.id %>/delete" onsubmit="return confirm('このQRコードを削除します。元に戻せません。よろしいですか？');">
+                <button class="btn btn-small btn-danger" type="submit">削除</button>
+              </form>
+            </div>
+          </div>
+        </article>
+      <% }); %>
+    </section>
+  </main>
+</body>
+</html>

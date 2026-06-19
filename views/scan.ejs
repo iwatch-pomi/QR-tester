@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>スキャン回数</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <main class="card center">
+    <% if (!qr) { %>
+      <h1>見つかりませんでした</h1>
+      <p>このQRコードは存在しないか、削除された可能性があります。</p>
+    <% } else { %>
+      <h1><%= qr.name %></h1>
+      <p class="muted">このQRコードは</p>
+      <p class="count"><%= qr.scan_count %></p>
+      <p class="muted">回スキャンされました</p>
+    <% } %>
+  </main>
+</body>
+</html>

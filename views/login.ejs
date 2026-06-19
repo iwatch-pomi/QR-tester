@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>管理画面ログイン</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <main class="card">
+    <h1>管理画面ログイン</h1>
+    <% if (error) { %>
+      <p class="error"><%= error %></p>
+    <% } %>
+    <form method="post" action="/admin/login">
+      <label for="password">パスワード</label>
+      <input type="password" id="password" name="password" autofocus required>
+      <button class="btn" type="submit">ログイン</button>
+    </form>
+    <p><a href="/">トップへ戻る</a></p>
+  </main>
+</body>
+</html>
