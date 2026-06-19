@@ -89,6 +89,39 @@ input[type="password"] {
 }
 .actions form { margin: 0; }
 
+/* スキャン時の「今日の内容」表示 */
+.today { margin-bottom: 8px; }
+.today-title { color: #2563eb; margin-bottom: 8px; }
+.today-body { white-space: pre-wrap; font-size: 1.1em; }
+.sep { border: none; border-top: 1px solid #eee; margin: 20px 0; }
+
+/* 管理画面：表示内容エディタ */
+.content-editor {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px dashed #ddd;
+}
+.content-editor h4 { margin: 0 0 4px; }
+.content-form .radio {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-right: 16px;
+  font-size: 0.95em;
+}
+.content-form input[type="text"],
+.content-form input[type="url"],
+.content-form textarea {
+  display: block;
+  width: 100%;
+  padding: 8px;
+  margin: 8px 0;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  font-size: 0.95em;
+  font-family: inherit;
+}
+
 @media (max-width: 560px) {
   .qr-row { flex-direction: column; }
 }

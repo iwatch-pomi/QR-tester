@@ -48,10 +48,65 @@
                 <button class="btn btn-small btn-danger" type="submit">削除</button>
               </form>
             </div>
+
+            <% var c = qr.content || {}; var mode = c.mode || 'page'; %>
+            <div class="content-editor">
+              <h4>スキャン時の表示内容
+                <span class="muted small">
+                  （現在:
+                  <% if (!qr.content) { %>未設定（回数のみ表示）<% } else if (mode === 'redirect') { %>外部URLへ転送<% } else { %>ページに表示<% } %>
+                  ）
+                </span>
+              </h4>
+              <p class="muted small">毎日変えたい時は、ここを書き換えて「保存」するだけです。</p>
+              <form method="post" action="/admin/<%= qr.id %>/content" class="content-form" data-qr="<%= qr.id %>">
+                <label class="radio">
+                  <input type="radio" name="mode" value="page" <%= mode === 'page' ? 'checked' : '' %>> ページに表示
+                </label>
+                <label class="radio">
+                  <input type="radio" name="mode" value="redirect" <%= mode === 'redirect' ? 'checked' : '' %>> 外部URLへ転送
+                </label>
+
+                <div class="mode-page">
+                  <input type="text" name="title" maxlength="100" placeholder="タイトル（例: 今日の運勢は大吉！）" value="<%= mode === 'page' ? (c.title || '') : '' %>">
+                  <textarea name="body" rows="3" maxlength="500" placeholder="本文（例: この画面を学食で見せると一杯無料！）"><%= mode === 'page' ? (c.body || '') : '' %></textarea>
+                  <input type="url" name="linkUrl" placeholder="（任意）ボタンのリンク先 https://..." value="<%= mode === 'page' ? (c.linkUrl || '') : '' %>">
+                  <input type="text" name="linkLabel" maxlength="40" placeholder="（任意）ボタンの文言（例: クーポンを使う）" value="<%= mode === 'page' ? (c.linkLabel || '') : '' %>">
+                </div>
+
+                <div class="mode-redirect">
+                  <input type="url" name="url" placeholder="転送先URL https://..." value="<%= mode === 'redirect' ? (c.url || '') : '' %>">
+                </div>
+
+                <div class="actions">
+                  <button class="btn btn-small" type="submit">保存</button>
+                </div>
+              </form>
+              <% if (qr.content) { %>
+                <form method="post" action="/admin/<%= qr.id %>/content/clear" onsubmit="return confirm('表示内容をクリアして、回数表示のみに戻します。よろしいですか？');">
+                  <button class="btn btn-small btn-ghost" type="submit">内容をクリア</button>
+                </form>
+              <% } %>
+            </div>
           </div>
         </article>
       <% }); %>
     </section>
   </main>
+
+  <script>
+    // モード選択に応じて、ページ用/転送用の入力欄を出し分ける
+    function syncContentForm(form) {
+      var mode = form.querySelector('input[name="mode"]:checked').value;
+      form.querySelector('.mode-page').style.display = mode === 'page' ? '' : 'none';
+      form.querySelector('.mode-redirect').style.display = mode === 'redirect' ? '' : 'none';
+    }
+    document.querySelectorAll('.content-form').forEach(function (form) {
+      syncContentForm(form);
+      form.querySelectorAll('input[name="mode"]').forEach(function (r) {
+        r.addEventListener('change', function () { syncContentForm(form); });
+      });
+    });
+  </script>
 </body>
 </html>

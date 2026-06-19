@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>スキャン回数</title>
+  <title>スキャン</title>
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>
@@ -12,7 +12,21 @@
       <h1>見つかりませんでした</h1>
       <p>このQRコードは存在しないか、削除された可能性があります。</p>
     <% } else { %>
-      <h1><%= qr.name %></h1>
+
+      <% if (content && content.mode === 'page' && (content.title || content.body || content.linkUrl)) { %>
+        <section class="today">
+          <% if (content.title) { %><h1 class="today-title"><%= content.title %></h1><% } %>
+          <% if (content.body) { %><p class="today-body"><%= content.body %></p><% } %>
+          <% if (content.linkUrl) { %>
+            <p><a class="btn" href="<%= content.linkUrl %>" target="_blank" rel="noopener"><%= content.linkLabel || '開く' %></a></p>
+          <% } %>
+        </section>
+      <% } else { %>
+        <h1><%= qr.name %></h1>
+        <p class="muted">またスキャンしてくれてありがとう！</p>
+      <% } %>
+
+      <hr class="sep">
       <p class="muted">このQRコードは</p>
       <p class="count"><%= qr.scan_count %></p>
       <p class="muted">回スキャンされました</p>

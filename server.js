@@ -27,6 +27,12 @@ app.use(express.urlencoded({ extended: false }));
 app.use(cookieParser());
 app.use(express.static(path.join(process.cwd(), 'public')));
 
+// http(s) の絶対URLだけを許可（簡易バリデーション）
+function sanitizeUrl(url) {
+  const v = (url || '').trim();
+  return /^https?:\/\//i.test(v) ? v : '';
+}
+
 // スキャンURL（QR画像の中身）を組み立てる
 function buildScanUrl(req, id) {
   const base = process.env.BASE_URL
@@ -45,9 +51,15 @@ app.get('/', (req, res) => {
 app.get('/s/:id', async (req, res) => {
   const qr = await store.incrementScan(req.params.id);
   if (!qr) {
-    return res.status(404).render('scan', { qr: null });
+    return res.status(404).render('scan', { qr: null, content: null });
   }
-  res.render('scan', { qr });
+  // 管理画面で設定された「現在の表示内容」を取得
+  const content = await store.getContent(req.params.id);
+  // 外部URL転送モードなら、カウント後にそのURLへ飛ばす
+  if (content && content.mode === 'redirect' && content.url) {
+    return res.redirect(content.url);
+  }
+  res.render('scan', { qr, content });
 });
 
 // ---- 管理ルート（パスワード認証必須） ------------------------------------
@@ -56,6 +68,12 @@ app.get('/s/:id', async (req, res) => {
 app.get('/admin', async (req, res) => {
   if (auth.isAuthed(req)) {
     const qrs = await store.listQrs();
+    const contents = await Promise.all(
+      qrs.map((qr) => store.getContent(qr.id))
+    );
+    qrs.forEach((qr, i) => {
+      qr.content = contents[i];
+    });
     return res.render('admin', {
       qrs,
       buildScanUrl: (id) => buildScanUrl(req, id),
@@ -94,6 +112,37 @@ app.post('/admin/:id/reset', auth.requireAuth, async (req, res) => {
 // QRコード削除（管理画面のみ）
 app.post('/admin/:id/delete', auth.requireAuth, async (req, res) => {
   await store.deleteQr(req.params.id);
+  res.redirect('/admin');
+});
+
+// スキャン時の表示内容を設定/更新（管理画面のみ）
+app.post('/admin/:id/content', auth.requireAuth, async (req, res) => {
+  const qr = await store.getQr(req.params.id);
+  if (!qr) return res.redirect('/admin');
+
+  const mode = req.body.mode === 'redirect' ? 'redirect' : 'page';
+  if (mode === 'redirect') {
+    const url = sanitizeUrl(req.body.url);
+    if (!url) {
+      // 不正なURLなら設定せずに戻る
+      return res.redirect('/admin');
+    }
+    await store.setContent(req.params.id, { mode: 'redirect', url });
+  } else {
+    await store.setContent(req.params.id, {
+      mode: 'page',
+      title: (req.body.title || '').trim(),
+      body: (req.body.body || '').trim(),
+      linkUrl: sanitizeUrl(req.body.linkUrl),
+      linkLabel: (req.body.linkLabel || '').trim(),
+    });
+  }
+  res.redirect('/admin');
+});
+
+// スキャン時の表示内容をクリア（回数表示のみに戻す・管理画面のみ）
+app.post('/admin/:id/content/clear', auth.requireAuth, async (req, res) => {
+  await store.clearContent(req.params.id);
   res.redirect('/admin');
 });
 

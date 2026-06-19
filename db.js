@@ -14,8 +14,12 @@ const crypto = require('crypto');
 //   incrementScan(id) -> qr | null    （対象が無ければ null）
 //   resetCount(id) -> boolean
 //   deleteQr(id)   -> boolean
+//   getContent(id)        -> entry | null  （スキャン時に表示する現在内容）
+//   setContent(id, entry) -> void
+//   clearContent(id)      -> void
 //
 // qr = { id, name, scan_count(number), created_at(ISO string) }
+// entry = { mode: "page"|"redirect", title, body, linkUrl, linkLabel, url }
 // ---------------------------------------------------------------------------
 
 function generateId() {
@@ -45,6 +49,7 @@ if (UPSTASH_URL && UPSTASH_TOKEN) {
   const redis = new Redis({ url: UPSTASH_URL, token: UPSTASH_TOKEN });
 
   const key = (id) => `qr:${id}`;
+  const contentKey = (id) => `content:${id}`;
   const INDEX = 'qr:index';
 
   backend = {
@@ -91,13 +96,29 @@ if (UPSTASH_URL && UPSTASH_TOKEN) {
     async deleteQr(id) {
       const removed = await redis.del(key(id));
       await redis.zrem(INDEX, id);
+      await redis.del(contentKey(id));
       return removed > 0;
+    },
+
+    async getContent(id) {
+      // @upstash/redis は JSON を自動でシリアライズ/デシリアライズする
+      const raw = await redis.get(contentKey(id));
+      return raw || null;
+    },
+
+    async setContent(id, entry) {
+      await redis.set(contentKey(id), entry);
+    },
+
+    async clearContent(id) {
+      await redis.del(contentKey(id));
     },
   };
   console.log('[db] Upstash Redis を使用します');
 } else {
   // --- メモリ バックエンド（ローカル開発用） ------------------------------
   const mem = new Map(); // id -> { name, scan_count, created_at }
+  const contents = new Map(); // id -> entry
 
   backend = {
     async createQr(name) {
@@ -127,7 +148,17 @@ if (UPSTASH_URL && UPSTASH_TOKEN) {
       return true;
     },
     async deleteQr(id) {
+      contents.delete(id);
       return mem.delete(id);
+    },
+    async getContent(id) {
+      return contents.get(id) || null;
+    },
+    async setContent(id, entry) {
+      contents.set(id, entry);
+    },
+    async clearContent(id) {
+      contents.delete(id);
     },
   };
   console.warn(
